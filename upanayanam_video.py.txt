@@ -1,0 +1,49 @@
+from moviepy.editor import *
+from PIL import Image
+import numpy as np
+
+invitation = "invitation.png"
+photo = "photo.png"
+audio = "rudram.ogg"
+
+inv = Image.open(invitation).convert("RGB")
+face = Image.open(photo).convert("RGB")
+
+w, h = inv.size
+
+# frame area
+box = (int(w*0.10), int(h*0.28), int(w*0.46), int(h*0.63))
+
+fw = box[2]-box[0]
+fh = box[3]-box[1]
+
+face = face.resize((fw, fh))
+
+inv.paste(face, (box[0], box[1]))
+
+W,H = 1080,1920
+
+ratio = W/inv.size[0]
+resized = inv.resize((W, int(inv.size[1]*ratio)))
+
+canvas = Image.new("RGB",(W,H),(0,0,0))
+canvas.paste(resized,(0,(H-resized.size[1])//2))
+
+frame = np.array(canvas)
+
+duration = 30
+
+clip = ImageClip(frame).set_duration(duration)
+
+clip = clip.resize(lambda t: 1 + 0.10*(t/duration))
+
+audio_clip = AudioFileClip(audio).audio_loop(duration=duration)
+
+video = CompositeVideoClip([clip], size=(W,H)).set_audio(audio_clip)
+
+video.write_videofile(
+    "Upanayanam Invitation.mp4",
+    fps=30,
+    codec="libx264",
+    audio_codec="aac"
+)
